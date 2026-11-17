@@ -1,6 +1,6 @@
 // Service worker: menyimpan kerangka aplikasi agar bisa dibuka cepat.
 // Data absensi selalu diambil langsung dari server (tidak disimpan).
-const VERSI = 'absen-v1';
+const VERSI = 'absen-v1.1';
 const KERANGKA = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
