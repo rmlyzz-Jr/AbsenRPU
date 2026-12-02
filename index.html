@@ -2,16 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Aplikasi absensi pegawai PT. Rafasya Putra Ustanto">
-<meta name="theme-color" content="#0e6b73">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Absen RPU">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icons/favicon.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Absen Pegawai</title>
 <style>
   :root { --bg:#eef2f3; --kartu:#fff; --tinta:#14262b; --pudar:#5f7278; --garis:#e3eaec;
@@ -64,6 +55,7 @@
   .tgl { color:var(--pudar); margin-top:4px; }
   .aksi .baris button { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:20px 10px; font-size:17px; border-radius:18px; }
   .aksi svg { width:28px; height:28px; }
+  .jamrekam { font-size:15px; font-weight:500; min-height:1.3em; font-variant-numeric:tabular-nums; opacity:.95; }
   #bMasuk { background:linear-gradient(135deg,#12805c,#1ca37a); }
   #bPulang { background:linear-gradient(135deg,#d9622b,#ef8a4a); }
   .status { margin-top:14px; font-size:15px; line-height:1.45; }
@@ -84,6 +76,9 @@
   .tab::-webkit-scrollbar { display:none; }
   .tab button { background:#fff; color:var(--pudar); border:1.5px solid var(--garis); padding:10px 18px; white-space:nowrap; border-radius:999px; flex:0 0 auto; }
   .tab button.aktif { background:var(--aksen); color:#fff; border-color:var(--aksen); }
+  #grupBar button { font-weight:700; }
+  #subBar { margin-top:-4px; }
+  #subBar button { padding:8px 14px; font-size:14px; min-height:40px; }
   .tabp button { display:flex; align-items:center; justify-content:center; gap:8px; }
   .tabp svg { width:22px; height:22px; }
   @media (min-width:768px) {
@@ -139,20 +134,6 @@
   .ttd { display:flex; justify-content:space-around; text-align:center; font-size:14px; padding-top:6px; }
   .ttd div { width:40%; } .ttd .garis { height:70px; border-bottom:1px solid var(--tinta); margin-bottom:6px; }
 
-  /* Responsif: HP, tablet, PC */
-  html { -webkit-text-size-adjust:100%; }
-  main { padding-left:max(14px, env(safe-area-inset-left)); padding-right:max(14px, env(safe-area-inset-right)); }
-  .hero { padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); }
-  @media (min-width:1100px) { :root { --w:860px; } body.lebar { --w:1180px; } }
-  @media (max-width:420px) {
-    .atas { flex-wrap:wrap; }
-    .merek strong { font-size:15px; } .merek span { font-size:11.5px; }
-    .bar > div { min-width:100%; }
-    .total { font-size:24px; }
-  }
-  @media (max-height:480px) and (orientation:landscape) { .jam { font-size:44px; } .hero { padding-bottom:48px; } }
-  @media (display-mode:standalone) { body { overscroll-behavior-y:none; } }
-
   /* margin 0 menghilangkan URL/tanggal bawaan browser di tepi kertas */
   @page { size:auto; margin:0; }
   @media print {
@@ -190,7 +171,7 @@
 <body>
 <header class="hero">
   <div class="isi merek">
-    <div class="logo"><img src="https://rmlyzz-jr.github.io/SRPU-app/assets/images/logo-rpu.png" alt="Logo PT. Rafasya Putra Ustanto" onerror="logoGagal(this)"></div>
+    <div class="logo"><img src="https://rmlyzz-jr.github.io/SRPU-app/assets/images/logo-rpu.png" alt="Logo PT. Rafasya Putra Ustanto" onerror="this.parentNode.style.display='none'"></div>
     <div>
       <strong>PT. RAFASYA PUTRA USTANTO</strong>
       <span>Desa Wonosari RT 03 RW 04 Kecamatan Bonang Kabupaten Demak</span>
@@ -208,10 +189,9 @@
       <label for="nama">Nama</label>
       <input id="nama" autocomplete="username" autocapitalize="words">
       <label for="pin">PIN</label>
-      <input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+      <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password">
       <div class="err" id="errLogin"></div>
       <button class="penuh" id="bLogin">Masuk</button>
-      <button class="penuh tautan pasang sembunyi" type="button" style="margin-top:10px">Pasang aplikasi di perangkat ini</button>
     </div>
   </section>
 
@@ -222,7 +202,7 @@
         <h1 id="halo" style="margin:0"></h1>
         <div class="kecil" id="infoJabatan"></div>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end"><button class="tautan pasang sembunyi" type="button">Pasang aplikasi</button><button class="tautan keluar">Keluar</button></div>
+      <button class="tautan keluar">Keluar</button>
     </div>
 
     <div class="tabp">
@@ -238,8 +218,8 @@
         </div>
         <div class="kartu aksi">
           <div class="baris">
-            <button id="bMasuk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Absen masuk</button>
-            <button id="bPulang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Absen pulang</button>
+            <button id="bMasuk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Absen masuk<span class="jamrekam" id="rMasuk"></span></button>
+            <button id="bPulang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Absen pulang<span class="jamrekam" id="rPulang"></span></button>
           </div>
           <div class="status" id="status"></div>
           <div class="kecil" id="infoLokasi" style="margin-top:8px"></div>
@@ -282,16 +262,25 @@
   <section id="admin" class="sembunyi">
     <div class="atas kartu">
       <h1 id="haloAdmin"></h1>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end"><button class="tautan pasang sembunyi" type="button">Pasang aplikasi</button><button class="tautan keluar">Keluar</button></div>
+      <button class="tautan keluar">Keluar</button>
     </div>
-    <div class="tab">
-      <button data-tab="tRekap" class="aktif">Rekap gaji</button>
-      <button data-tab="tAbsensi">Jam masuk &amp; pulang</button>
-      <button data-tab="tPegawai">Pegawai</button>
-      <button data-tab="tJabatan">Jabatan</button>
-      <button data-tab="tAturan">Aturan jam</button>
-      <button data-tab="tLokasi">Lokasi</button>
-      <button data-tab="tKonf" id="tabKonf">Konfirmasi</button>
+
+    <!-- Tab dikelompokkan: baris atas = kelompok, baris bawah = tab dalam kelompok -->
+    <div class="tab" id="grupBar">
+      <button data-grup="gaji" class="aktif">Gaji</button>
+      <button data-grup="absensi" id="grupAbsensi">Absensi</button>
+      <button data-grup="data">Data</button>
+      <button data-grup="pengaturan">Pengaturan</button>
+    </div>
+    <div class="tab" id="subBar">
+      <button data-tab="tRekap" data-grup="gaji" class="aktif">Rekap gaji</button>
+      <button data-tab="tKasbon" data-grup="gaji">Kasbon</button>
+      <button data-tab="tAbsensi" data-grup="absensi">Jam masuk &amp; pulang</button>
+      <button data-tab="tKonf" data-grup="absensi" id="tabKonf">Konfirmasi</button>
+      <button data-tab="tPegawai" data-grup="data">Pegawai</button>
+      <button data-tab="tJabatan" data-grup="data">Jabatan</button>
+      <button data-tab="tAturan" data-grup="pengaturan">Aturan jam</button>
+      <button data-tab="tLokasi" data-grup="pengaturan">Lokasi</button>
     </div>
     <div class="err" id="errAdmin"></div>
 
@@ -303,7 +292,7 @@
           <div><label for="tglSampai" style="margin-top:0">Sampai tanggal</label><input id="tglSampai" type="date"></div>
         </div>
         <div class="bar" style="margin-top:16px">
-          <div><div class="kecil">Total gaji</div><div class="total" id="aTotal">Rp 0</div></div>
+          <div><div class="kecil">Total gaji (setelah kasbon)</div><div class="total" id="aTotal">Rp 0</div></div>
           <div style="flex:0 0 auto; display:flex; gap:10px; flex-wrap:wrap">
             <button class="tautan" id="bResetPeriode" type="button">Reset ke bulan</button>
             <button id="bCetakSemua" type="button">Cetak semua slip</button>
@@ -313,10 +302,31 @@
       </div>
       <div class="kartu tabel">
         <table>
-          <thead><tr><th>Nama</th><th>Jabatan</th><th class="r">Hari</th><th class="r">Jam</th><th class="r">Terlambat</th><th class="r">Gaji</th><th class="r">Slip</th></tr></thead>
+          <thead><tr><th>Nama</th><th>Jabatan</th><th class="r">Hari</th><th class="r">Jam</th><th class="r">Terlambat</th><th class="r">Gaji kotor</th><th class="r">Kasbon</th><th class="r">Gaji bersih</th><th class="r">Slip</th></tr></thead>
           <tbody id="aRekap"></tbody>
         </table>
         <div class="kecil" style="margin-top:10px" id="aCatatan"></div>
+      </div>
+    </div>
+
+    <div id="tKasbon" class="panel sembunyi">
+      <div class="kartu">
+        <h2>Input kasbon</h2>
+        <div class="grid">
+          <div><label for="kTgl">Tanggal</label><input id="kTgl" type="date"></div>
+          <div><label for="kHari">Hari</label><input id="kHari" readonly></div>
+          <div><label for="kNama">Nama pegawai</label><select id="kNama"></select></div>
+          <div><label for="kJumlah">Jumlah kasbon (Rp)</label><input id="kJumlah" type="text" inputmode="numeric" autocomplete="off" placeholder="contoh: 100.000"></div>
+        </div>
+        <button class="penuh" id="bSimpanKas">Simpan kasbon</button>
+      </div>
+      <div class="kartu tabel">
+        <h2 style="padding:8px 10px 0">Riwayat kasbon</h2>
+        <table>
+          <thead><tr><th>Tanggal</th><th>Hari</th><th>Nama</th><th class="r">Jumlah</th><th></th></tr></thead>
+          <tbody id="aKasbon"></tbody>
+        </table>
+        <div class="kecil" id="kasKosong" style="margin:10px"></div>
       </div>
     </div>
 
@@ -349,7 +359,7 @@
         <h2 id="judulPeg">Tambah pegawai</h2>
         <div class="grid">
           <div><label for="pNama">Nama</label><input id="pNama"></div>
-          <div><label for="pPin">PIN</label><input id="pPin" inputmode="numeric" placeholder="kosong = tidak diubah"></div>
+          <div><label for="pPin">PIN (maksimal 4 karakter)</label><input id="pPin" inputmode="numeric" maxlength="4" placeholder="kosong = tidak diubah"></div>
           <div><label for="pRole">Role</label>
             <select id="pRole"><option value="pegawai">pegawai</option><option value="admin">admin</option></select></div>
           <div><label for="pJabatan">Jabatan</label><select id="pJabatan"></select></div>
@@ -458,79 +468,54 @@
 </main>
 
 <script>
-  var API_URL = 'https://script.google.com/macros/s/AKfycbyvW1UPh0Wx4FNIBa0UhnJOpjr70R9t4PgVwAy9T-XthCWW6M2hdQ2y8dIkG39pxAx6/exec';
+  /* =====================================================================
+     VERSI GITHUB PAGES
+     Halaman ini dihosting di luar Apps Script, jadi google.script.run tidak
+     ada. Shim di bawah meniru google.script.run dengan fetch (POST) ke Web App
+     Apps Script (/exec). Code.gs harus punya doPost(e) yang memanggil fungsi
+     sesuai nama (login, absen, statistik, adminRekap, dst).
+     ===================================================================== */
+  var API_URL = 'https://script.google.com/macros/s/AKfycbwjm-VtR5-ilS-yiwpLCPw4vFZj1aSNXA8zypptH3f8GieE5iB0jCjr26WU-W0fs8-8/exec';
 
-  // Pengganti google.script.run: memanggil Apps Script lewat HTTPS (doPost).
-  function panggilApi(fn, args) {
-    return fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ fn: fn, args: args }),
-      redirect: 'follow'
-    }).then(function (r) {
-      return r.json().catch(function () {
-        throw new Error('Server tidak merespons dengan benar. Pastikan deploy Apps Script diatur "Siapa saja" dan sudah versi terbaru.');
+  (function () {
+    function buatRunner(onOk, onGagal) {
+      return new Proxy({}, {
+        get: function (_, nama) {
+          if (nama === 'withSuccessHandler') return function (f) { return buatRunner(f, onGagal); };
+          if (nama === 'withFailureHandler') return function (f) { return buatRunner(onOk, f); };
+          return function () {
+            var args = Array.prototype.slice.call(arguments);
+            // text/plain = "simple request": tidak memicu preflight CORS (Apps Script tidak mendukung OPTIONS)
+            fetch(API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ fn: String(nama), args: args }),
+              redirect: 'follow'
+            })
+              .then(function (r) { return r.text(); })
+              .then(function (t) {
+                var j;
+                try { j = JSON.parse(t); } catch (e) { throw new Error('Respon server tidak valid. Pastikan doPost sudah di-deploy (versi baru).'); }
+                if (!j.ok) throw new Error(j.error || 'Terjadi kesalahan di server.');
+                if (onOk) onOk(j.data);
+              })
+              .catch(function (e) {
+                var m = (e && e.message) ? e.message : String(e);
+                if (/failed to fetch|networkerror|load failed/i.test(m)) m = 'Tidak dapat terhubung ke server. Periksa koneksi internet.';
+                if (onGagal) onGagal(new Error(m));
+              });
+          };
+        }
       });
-    }, function () {
-      throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet.');
-    }).then(function (j) {
-      if (!j.ok) throw new Error(j.error || 'Terjadi kesalahan.');
-      return j.data;
-    });
-  }
-  var DAFTAR_API = ['login','absen','statistik','adminRekap','simpanPegawai','simpanJabatan','simpanAturan','simpanLokasi','koreksiPulang','slipGaji','slipSemua'];
-  function buatRunner(ok, gagal) {
-    var r = {
-      withSuccessHandler: function (f) { return buatRunner(f, gagal); },
-      withFailureHandler: function (f) { return buatRunner(ok, f); }
-    };
-    DAFTAR_API.forEach(function (fn) {
-      r[fn] = function () {
-        panggilApi(fn, Array.prototype.slice.call(arguments)).then(
-          function (d) { if (ok) ok(d); },
-          function (e) { if (gagal) gagal(e); else console.error(e); });
-      };
-    });
-    return r;
-  }
-  window.google = { script: { get run() { return buatRunner(null, null); } } };
-
-  // Logo: bila gambar dari internet gagal dimuat, pakai ikon lokal
-  function logoGagal(img) {
-    if (!img.dataset.cadangan) { img.dataset.cadangan = '1'; img.src = 'icons/icon-192.png'; }
-  }
-
-  // Pasang aplikasi (PWA)
-  var promptPasang = null;
-  var adalahIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  function sudahTerpasang() {
-    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  }
-  function tampilPasang() {
-    var ada = !sudahTerpasang() && (promptPasang || adalahIOS);
-    document.querySelectorAll('.pasang').forEach(function (b) { b.classList.toggle('sembunyi', !ada); });
-  }
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promptPasang = e; tampilPasang(); });
-  window.addEventListener('appinstalled', function () { promptPasang = null; tampilPasang(); });
-  document.querySelectorAll('.pasang').forEach(function (b) {
-    b.onclick = function () {
-      if (promptPasang) {
-        promptPasang.prompt();
-        promptPasang.userChoice.then(function () { promptPasang = null; tampilPasang(); });
-      } else {
-        alert('Di iPhone/iPad: ketuk tombol Bagikan di Safari, lalu pilih "Tambahkan ke Layar Utama".');
-      }
-    };
-  });
-  tampilPasang();
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
-  }
+    }
+    window.google = { script: { run: buatRunner(null, null) } };
+  })();
 
   var sesi = null; // { nama, pin }
   var $ = function (id) { return document.getElementById(id); };
   var rupiah = function (n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); };
   var NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  var HARI_ID = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 
   function tick() {
     var d = new Date();
@@ -575,6 +560,19 @@
     if (d.role === 'admin') tampilAdmin(d); else tampilPegawai(d);
   }
 
+  /* ----- Lokasi: pemantauan GPS di latar agar tombol absen tidak menunggu pencarian titik ----- */
+  var posTerakhir = null, watchId = null;
+  function mulaiPantauLokasi() {
+    if (watchId !== null || !navigator.geolocation) return;
+    watchId = navigator.geolocation.watchPosition(function (p) {
+      posTerakhir = { lat:p.coords.latitude, lng:p.coords.longitude, akurasi:p.coords.accuracy, waktu:Date.now() };
+    }, function () {}, { enableHighAccuracy:true, maximumAge:5000, timeout:30000 });
+  }
+  function hentikanPantauLokasi() {
+    if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+    watchId = null; posTerakhir = null;
+  }
+
   /* ----- Pegawai ----- */
   function pilihTabP(id) {
     document.querySelectorAll('.tabp button').forEach(function (x) { x.classList.toggle('aktif', x.dataset.tab === id); });
@@ -590,6 +588,7 @@
     $('infoJabatan').textContent = d.jabatan || '';
 
     dataPeg = d;
+    if (d.lokasiWajib) mulaiPantauLokasi();
     renderPresensi();
     tampilStat(d);
   }
@@ -623,6 +622,10 @@
     renderBongkar(d);
     var hi = d.hariIni, aktif = hi.aktif;
     var jm = function (x) { return x.substring(0, 5); };
+    // Jam yang tercatat tampil di bawah tulisan tombol
+    var terakhir = hi.sesi[hi.sesi.length - 1];
+    $('rMasuk').textContent = terakhir ? jm(terakhir.masuk) : '';
+    $('rPulang').textContent = (terakhir && terakhir.pulang) ? jm(terakhir.pulang) : '';
     $('infoLokasi').textContent = d.lokasiWajib
       ? 'Absen hanya bisa dilakukan dalam radius ' + d.radiusM + ' m dari lokasi kerja. Izinkan akses lokasi saat diminta.' : '';
     if (d.mode === 'sesi') {
@@ -725,11 +728,17 @@
     $('haloAdmin').textContent = 'Admin: ' + d.nama;
     $('bulan').value = d.bulan;
     $('tglDari').value = d.rentang ? d.awal : ''; $('tglSampai').value = d.rentang ? d.akhir : '';
-    $('aPeriodeInfo').textContent = d.rentang ? 'Periode: ' + tglIndo(d.awal) + ' s/d ' + tglIndo(d.akhir) : '';
+    var info = [];
+    if (d.rentang) info.push('Periode: ' + tglIndo(d.awal) + ' s/d ' + tglIndo(d.akhir));
+    if (d.totalKasbon) info.push('Total kasbon dipotong: ' + rupiah(d.totalKasbon));
+    $('aPeriodeInfo').textContent = info.join(' \u2022 ');
     $('aTotal').textContent = rupiah(d.totalGaji);
     isiTabel('aRekap', d.rekap.map(function (r) {
       return [{t:r.nama}, {t:r.jabatan}, {t:String(r.hari), r:1}, {t:String(r.jam), r:1},
-              {t:r.telatHari ? r.telatHari + 'x (' + r.telatMenit + ' mnt)' : '-', r:1, cls:r.telatHari ? 'warn' : ''}, {t:rupiah(r.gaji), r:1},
+              {t:r.telatHari ? r.telatHari + 'x (' + r.telatMenit + ' mnt)' : '-', r:1, cls:r.telatHari ? 'warn' : ''},
+              {t:rupiah(r.gaji), r:1},
+              {t:r.kasbon ? '- ' + rupiah(r.kasbon) : '-', r:1, cls:r.kasbon ? 'warn' : ''},
+              {t:rupiah(r.gajiBersih !== undefined ? r.gajiBersih : r.gaji), r:1},
               {btn:'Slip', r:1, fn:function () { bukaSlip(r.nama); }}];
     }));
     $('aCatatan').textContent = 'Hari tanpa absen pulang dihitung ' + d.aturan.jamTanpaPulang + ' jam. Maksimal ' + d.aturan.maksJam +
@@ -744,6 +753,7 @@
     $('aNormal').value = d.aturan.jamNormal; $('aTanpa').value = d.aturan.jamTanpaPulang; $('aLupa').value = d.aturan.jamSesiLupa;
     $('aMin').value = d.aturan.jamMinSesi; $('aMaks').value = d.aturan.maksJam;
     renderKonf(d);
+    renderKasbon(d);
     isiTabel('aPegawai', d.pegawai.map(function (p) {
       return [{t:p.nama}, {t:p.role}, {t:p.jabatan || '-'}, {t:p.aktif}];
     }), function (c) {
@@ -781,18 +791,31 @@
     fn(run);
   }
 
-  document.querySelectorAll('.tab button').forEach(function (b) {
-    b.onclick = function () {
-      document.querySelectorAll('.tab button').forEach(function (x) { x.classList.toggle('aktif', x === b); });
-      document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('sembunyi', p.id !== b.dataset.tab); });
-    };
-  });
+  /* Tab admin dikelompokkan: Gaji | Absensi | Data | Pengaturan */
+  function pilihTabAdmin(id) {
+    document.querySelectorAll('#subBar button').forEach(function (x) { x.classList.toggle('aktif', x.dataset.tab === id); });
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('sembunyi', p.id !== id); });
+  }
+  function pilihGrup(g) {
+    var pertama = null;
+    document.querySelectorAll('#grupBar button').forEach(function (x) { x.classList.toggle('aktif', x.dataset.grup === g); });
+    document.querySelectorAll('#subBar button').forEach(function (x) {
+      var cocok = x.dataset.grup === g;
+      x.classList.toggle('sembunyi', !cocok);
+      if (cocok && !pertama) pertama = x;
+    });
+    if (pertama) pilihTabAdmin(pertama.dataset.tab);
+  }
+  document.querySelectorAll('#grupBar button').forEach(function (b) { b.onclick = function () { pilihGrup(b.dataset.grup); }; });
+  document.querySelectorAll('#subBar button').forEach(function (b) { b.onclick = function () { pilihTabAdmin(b.dataset.tab); }; });
+
   $('bulan').onchange = function () {
     if ($('bulan').value) { $('tglDari').value = ''; $('tglSampai').value = ''; panggilAdmin(function (r) { r.adminRekap(sesi.nama, sesi.pin, periodeNilai()); }); }
   };
   $('bSimpanPeg').onclick = function () {
     var p = { nama:$('pNama').value, pin:$('pPin').value, role:$('pRole').value,
               jabatan:$('pJabatan').value, aktif:$('pAktif').value };
+    if (String(p.pin).trim().length > 4) { $('errAdmin').textContent = 'PIN maksimal 4 karakter.'; return; }
     panggilAdmin(function (r) { r.simpanPegawai(sesi.nama, sesi.pin, p, periodeNilai()); }, $('bSimpanPeg'));
     kosongkanPeg();
   };
@@ -809,7 +832,9 @@
   };
 
   function renderKonf(d) {
-    $('tabKonf').textContent = d.konfirmasi.length ? 'Konfirmasi (' + d.konfirmasi.length + ')' : 'Konfirmasi';
+    var n = d.konfirmasi.length;
+    $('tabKonf').textContent = n ? 'Konfirmasi (' + n + ')' : 'Konfirmasi';
+    $('grupAbsensi').textContent = n ? 'Absensi (' + n + ')' : 'Absensi';
     var tb = $('aKonf'); tb.innerHTML = '';
     d.konfirmasi.forEach(function (k) {
       var tr = document.createElement('tr');
@@ -828,9 +853,53 @@
       };
       tb.appendChild(tr);
     });
-    $('kKosong').textContent = d.konfirmasi.length
+    $('kKosong').textContent = n
       ? 'Sesi ini sudah dihitung otomatis sesuai aturan. Isi jam pulang yang sebenarnya jika ingin dikoreksi.' : 'Tidak ada sesi yang perlu dikonfirmasi.';
   }
+
+  /* ----- Kasbon ----- */
+  function hariIni() { return new Date().toLocaleDateString('en-CA', { timeZone:'Asia/Jakarta' }); }
+  function hariDari(t) {
+    if (!t) return '';
+    var p = t.split('-');
+    return HARI_ID[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()];
+  }
+  $('kTgl').onchange = function () { $('kHari').value = hariDari($('kTgl').value); };
+
+  function renderKasbon(d) {
+    if (!$('kTgl').value) $('kTgl').value = hariIni();
+    $('kHari').value = hariDari($('kTgl').value);
+    var sel = $('kNama'), cur = sel.value;
+    sel.innerHTML = '<option value="">- pilih pegawai -</option>';
+    d.pegawai.filter(function (p) { return p.role === 'pegawai' && p.aktif === 'YA'; }).forEach(function (p) {
+      var o = document.createElement('option'); o.value = p.nama; o.textContent = p.nama; sel.appendChild(o);
+    });
+    sel.value = cur;
+    var kas = d.kasbon || [];
+    isiTabel('aKasbon', kas.map(function (k) {
+      return [{t:tglIndo(k.tanggal)}, {t:k.hari}, {t:k.nama}, {t:rupiah(k.jumlah), r:1},
+              {btn:'Hapus', fn:function () {
+                if (!confirm('Hapus kasbon ' + k.nama + ' ' + rupiah(k.jumlah) + '?')) return;
+                panggilAdmin(function (r) { r.hapusKasbon(sesi.nama, sesi.pin, k.id, periodeNilai()); });
+              }}];
+    }));
+    $('kasKosong').textContent = kas.length
+      ? 'Total: ' + rupiah(d.totalKasbon || 0) + '. Riwayat mengikuti periode yang dipilih di tab Rekap gaji.'
+      : 'Belum ada kasbon pada periode ini.';
+  }
+  // Jumlah kasbon: hanya angka, otomatis diberi titik ribuan (100.000.000)
+  $('kJumlah').addEventListener('input', function () {
+    var angka = this.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+    this.value = angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  });
+  $('bSimpanKas').onclick = function () {
+    var k = { tanggal:$('kTgl').value, nama:$('kNama').value, jumlah:$('kJumlah').value.replace(/\./g, '') };
+    if (!k.tanggal || !k.nama || !(Number(k.jumlah) > 0)) {
+      $('errAdmin').textContent = 'Lengkapi tanggal, pegawai, dan jumlah kasbon.'; return;
+    }
+    panggilAdmin(function (r) { r.simpanKasbon(sesi.nama, sesi.pin, k, periodeNilai()); }, $('bSimpanKas'));
+    $('kJumlah').value = '';
+  };
 
   function renderLokasi(d) {
     var A = d.aturan;
@@ -862,7 +931,7 @@
     $('errAdmin').textContent = 'Mengambil lokasi...';
     ambilLokasi(function (lat, lng, akurasi) {
       $('aLat').value = lat.toFixed(6); $('aLng').value = lng.toFixed(6);
-      $('errAdmin').textContent = 'Lokasi terisi (akurasi sekitar ' + Math.round(akurasi) + ' m). Klik Simpan aturan untuk menyimpan.';
+      $('errAdmin').textContent = 'Lokasi terisi (akurasi sekitar ' + Math.round(akurasi) + ' m). Klik Simpan lokasi untuk menyimpan.';
     }, function (msg) { $('errAdmin').textContent = msg; });
   };
 
@@ -896,36 +965,51 @@
 
   // HTML satu lembar slip
   function slipHtml(s) {
-    var adaKonf = false, totTelat = 0, rows = '';
-    var NAMA_HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-    s.hari.forEach(function (x) {
-      var p = x.tanggal.split('-'), n = x.sesi.length;
-      var hari = NAMA_HARI[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()];
+    var adaKonf = false, totTelat = 0, rows = '', totKas = 0;
+    var kasTgl = {}, hariTgl = {}, semua = {};
+    (s.kasbon || []).forEach(function (k) {
+      var j = Number(k.jumlah) || 0;
+      kasTgl[k.tanggal] = (kasTgl[k.tanggal] || 0) + j; totKas += j; semua[k.tanggal] = 1;
+    });
+    s.hari.forEach(function (x) { hariTgl[x.tanggal] = x; semua[x.tanggal] = 1; });
+    Object.keys(semua).sort().forEach(function (tgl) {
+      var x = hariTgl[tgl], kas = kasTgl[tgl] || 0;
+      var kasTd = function (rs) {
+        return '<td' + (rs ? ' rowspan="' + rs + '"' : '') + (kas ? ' class="merah"' : '') + '>' + (kas ? esc('- ' + rupiah(kas)) : '-') + '</td>';
+      };
+      if (!x) { // tanggal kasbon tanpa absensi
+        rows += '<tr><td>' + esc(hariDari(tgl)) + '</td><td>' + esc(tgl) + '</td><td>-</td><td>-</td><td>-</td><td>-</td>' + kasTd(0) + '</tr>';
+        return;
+      }
+      var n = x.sesi.length;
       x.sesi.forEach(function (q, i) {
         if (q.status === 'Perlu konfirmasi') adaKonf = true;
         var telat = (q.telat === null || q.telat === undefined) ? '-' : (q.telat > 0 ? q.telat + ' mnt' : 'Tepat waktu');
         if (q.telat > 0) totTelat += q.telat;
         rows += '<tr>' +
-          (i === 0 ? '<td rowspan="' + n + '">' + esc(hari) + '</td><td rowspan="' + n + '">' + esc(x.tanggal) + '</td>' : '') +
+          (i === 0 ? '<td rowspan="' + n + '">' + esc(hariDari(tgl)) + '</td><td rowspan="' + n + '">' + esc(tgl) + '</td>' : '') +
           '<td>' + jamPenuh(q.masuk) + '</td><td>' + (q.pulang ? jamPenuh(q.pulang) : '-') + '</td>' +
           '<td' + (q.telat > 0 ? ' class="merah"' : '') + '>' + esc(telat) + '</td>' +
-          (i === 0 ? '<td rowspan="' + n + '">' + esc(rupiah(x.gaji)) + '</td>' : '') + '</tr>';
+          (i === 0 ? '<td rowspan="' + n + '">' + esc(rupiah(x.gaji)) + '</td>' + kasTd(n) : '') + '</tr>';
       });
     });
     var catatan = (s.hari.length ? '' : 'Tidak ada data absensi pada periode ini. ') +
       (s.mode === 'sesi' ? 'Tiap sesi dihitung minimal ' + s.aturan.jamMinSesi + ' jam.' : '') +
       (adaKonf ? ' Tanda - pada jam pulang berarti jam pulang tidak tercatat; gaji dihitung dari jam masuk sampai jam pulang standar dikurangi 1 jam.' : '');
     return '<div class="slipItem">' +
-      '<div class="slHead merek"><div class="logo"><img src="https://rmlyzz-jr.github.io/SRPU-app/assets/images/logo-rpu.png" alt="" onerror="logoGagal(this)"></div>' +
+      '<div class="slHead merek"><div class="logo"><img src="https://rmlyzz-jr.github.io/SRPU-app/assets/images/logo-rpu.png" alt="" onerror="this.parentNode.style.display=\'none\'"></div>' +
       '<div><strong>PT. RAFASYA PUTRA USTANTO</strong><span>Desa Wonosari RT 03 RW 04 Kecamatan Bonang Kabupaten Demak</span></div></div>' +
       '<h1 class="sljudul">SLIP GAJI</h1>' +
-      '<div class="kartu infoslip slInfo"><div><b>&#128197; Periode:</b> ' + esc(tglIndo(s.awal)) + ' s/d ' + esc(tglIndo(s.akhir)) + '</div></div>' +
+      '<div class="kartu infoslip slInfo"><div><b>No. Slip:</b> ' + esc(s.nomor || '-') + '</div><div><b>&#128197; Periode:</b> ' + esc(tglIndo(s.awal)) + ' s/d ' + esc(tglIndo(s.akhir)) + '</div></div>' +
       '<h2 class="slnama">' + esc(s.nama) + '</h2>' +
-      '<div class="kartu tabel slTabelKartu"><table><thead><tr><th>Hari</th><th>Tanggal</th><th>Jam masuk</th><th>Jam pulang</th><th>Keterlambatan</th><th>Gaji</th></tr></thead>' +
+      '<div class="kartu tabel slTabelKartu"><table><thead><tr><th>Hari</th><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Keterlambatan</th><th>Gaji</th><th>Kasbon</th></tr></thead>' +
       '<tbody>' + rows + '</tbody>' +
       '<tfoot><tr><td colspan="4" class="kanan">TOTAL (' + s.totalHari + ' HARI)</td>' +
       '<td' + (totTelat ? ' class="merah"' : '') + '>' + (totTelat ? totTelat + ' mnt' : '-') + '</td>' +
-      '<td>' + esc(rupiah(s.totalGaji)) + '</td></tr></tfoot></table>' +
+      '<td>' + esc(rupiah(s.totalGaji)) + '</td>' +
+      '<td' + (totKas ? ' class="merah"' : '') + '>' + (totKas ? esc('- ' + rupiah(totKas)) : '-') + '</td></tr>' +
+      (totKas ? '<tr><td colspan="5" class="kanan">GAJI DITERIMA</td><td colspan="2">' + esc(rupiah(s.totalGaji - totKas)) + '</td></tr>' : '') +
+      '</tfoot></table>' +
       '<div class="kecil" style="margin-top:10px">' + esc(catatan) + '</div></div></div>';
   }
 
@@ -966,21 +1050,37 @@
     var nama = $('nama').value.trim(), pin = $('pin').value.trim();
     $('errLogin').textContent = '';
     if (!nama || !pin) { $('errLogin').textContent = 'Isi nama dan PIN.'; return; }
+    var pulih = function () { $('bLogin').disabled = false; $('bLogin').textContent = 'Masuk'; };
     $('bLogin').disabled = true; $('bLogin').textContent = 'Memeriksa...';
     google.script.run
       .withSuccessHandler(function (d) {
-        sesi = { nama: nama, pin: pin };
-        $('bLogin').disabled = false; $('bLogin').textContent = 'Masuk';
-        $('pin').value = '';
-        pilihTabP('pPresensi');
-        muat(d);
+        pulih();
+        if (!d || !d.role) {
+          $('errLogin').textContent = 'Server mengembalikan data kosong. Pastikan Code.gs terbaru (dengan doPost) sudah di-deploy (Deploy > Manage deployments > New version).';
+          return;
+        }
+        try {
+          sesi = { nama: nama, pin: pin };
+          $('pin').value = '';
+          pilihTabP('pPresensi');
+          if (d.role === 'admin') pilihGrup('gaji');
+          muat(d);
+        } catch (err) {
+          sesi = null;
+          tampilkan('login');
+          $('errLogin').textContent = 'Gagal menampilkan halaman: ' + pesan(err);
+        }
       })
       .withFailureHandler(function (e) {
-        $('bLogin').disabled = false; $('bLogin').textContent = 'Masuk';
+        pulih();
         $('errLogin').textContent = pesan(e);
       })
       .login(nama, pin);
   };
+  // Error JavaScript tak terduga ditampilkan di layar login agar tidak diam saja
+  window.addEventListener('error', function (ev) {
+    if (!$('login').classList.contains('sembunyi')) $('errLogin').textContent = 'Error halaman: ' + ev.message;
+  });
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('bLogin').click(); });
 
   function pesanLokasi(e) {
@@ -992,9 +1092,13 @@
 
   function ambilLokasi(ok, gagal) {
     if (!navigator.geolocation) { gagal('Browser ini tidak mendukung lokasi.'); return; }
+    // Pakai titik dari pemantauan latar bila masih segar (< 15 detik) dan cukup akurat: tanpa menunggu GPS
+    if (posTerakhir && Date.now() - posTerakhir.waktu < 15000 && posTerakhir.akurasi <= 80) {
+      ok(posTerakhir.lat, posTerakhir.lng, posTerakhir.akurasi); return;
+    }
     navigator.geolocation.getCurrentPosition(function (p) {
       ok(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
-    }, function (e) { gagal(pesanLokasi(e)); }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
+    }, function (e) { gagal(pesanLokasi(e)); }, { enableHighAccuracy:true, timeout:15000, maximumAge:10000 });
   }
 
   function kirim(jenis) {
@@ -1003,12 +1107,16 @@
     $('bMasuk').disabled = true; $('bPulang').disabled = true;
     var selesai = function (d) { sibukP = false; tampilPegawai(d); };
     var keServer = function (lat, lng, akurasi) {
+      // Tampilkan jam langsung (sementara); diganti jam resmi dari server setelah respons
+      $(jenis === 'masuk' ? 'rMasuk' : 'rPulang').textContent = jamJakarta();
+      if (jenis === 'masuk') $('rPulang').textContent = '';
       google.script.run
         .withSuccessHandler(selesai)
         .withFailureHandler(function (e) {
           $('errDash').textContent = pesan(e);
+          sibukP = false; renderPresensi(); // kembalikan tampilan sebelum absen
           google.script.run.withSuccessHandler(selesai)
-            .withFailureHandler(function () { sibukP = false; renderPresensi(); }).login(sesi.nama, sesi.pin);
+            .withFailureHandler(function () {}).login(sesi.nama, sesi.pin);
         })
         .absen(sesi.nama, sesi.pin, jenis, lat, lng, akurasi);
     };
@@ -1024,8 +1132,10 @@
 
   document.querySelectorAll('.keluar').forEach(function (b) {
     b.onclick = function () {
+      hentikanPantauLokasi();
       sesi = null; dataAdmin = null; dataPeg = null; sibukP = false; sigBongkar = '';
       $('nama').value = ''; $('errDash').textContent = ''; $('errAdmin').textContent = '';
+      $('kTgl').value = ''; $('kJumlah').value = '';
       tampilkan('login');
     };
   });
