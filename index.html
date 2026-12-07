@@ -1,8 +1,15 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e6b73">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Absen Pegawai</title>
 <style>
   :root { --bg:#eef2f3; --kartu:#fff; --tinta:#14262b; --pudar:#5f7278; --garis:#e3eaec;
@@ -123,6 +130,17 @@
   .switch input:checked + .slider::before { transform:translateX(24px); }
   .switch input:focus-visible + .slider { outline:3px solid #8fd3d6; outline-offset:2px; }
 
+  /* Kamera absen */
+  .kamera { position:fixed; inset:0; z-index:50; background:rgba(8,24,28,.88); display:flex; align-items:center; justify-content:center; padding:14px; }
+  .kamera .kotak { background:#fff; border-radius:var(--r); padding:16px; width:100%; max-width:440px; box-shadow:var(--bayang); }
+  .kamera .layar { position:relative; background:#000; border-radius:14px; overflow:hidden; aspect-ratio:3/4; margin:10px 0 4px; }
+  .kamera video, .kamera img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .kamera video { transform:scaleX(-1); } /* seperti cermin agar mudah mengarahkan wajah */
+  .kamera .baris { margin-top:12px; }
+  .kamera .baris button { flex:1; }
+  .bfoto { width:100%; margin-top:12px; }
+  a.foto { color:var(--aksen); font-weight:600; margin-right:10px; }
+
   /* Slip */
   .merah { color:#d00000; font-weight:700; }
   .slipItem + .slipItem { margin-top:36px; padding-top:22px; border-top:2px dashed var(--garis); }
@@ -133,6 +151,10 @@
   .slHead { display:none; }
   .ttd { display:flex; justify-content:space-around; text-align:center; font-size:14px; padding-top:6px; }
   .ttd div { width:40%; } .ttd .garis { height:70px; border-bottom:1px solid var(--tinta); margin-bottom:6px; }
+
+  /* Banner koneksi (khusus versi GitHub) */
+  .banner { position:fixed; left:0; right:0; top:0; z-index:60; background:#b7791f; color:#fff; text-align:center;
+    font-size:13.5px; padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px; }
 
   /* margin 0 menghilangkan URL/tanggal bawaan browser di tepi kertas */
   @page { size:auto; margin:0; }
@@ -178,6 +200,8 @@
     </div>
   </div>
 </header>
+
+<div id="banner" class="banner sembunyi" role="status">Tidak ada koneksi internet.</div>
 
 <main id="utama">
 
@@ -340,7 +364,7 @@
       </div>
       <div class="kartu tabel">
         <table>
-          <thead><tr><th>Tanggal</th><th>Nama</th><th>Jam masuk</th><th>Jam pulang</th><th class="r">Jam kerja</th><th>Terlambat</th><th>Status</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Nama</th><th>Jam masuk</th><th>Jam pulang</th><th class="r">Jam kerja</th><th>Terlambat</th><th>Status</th><th>Foto</th></tr></thead>
           <tbody id="aAbsensi"></tbody>
         </table>
         <div class="kecil" id="fKosong" style="margin-top:10px"></div>
@@ -456,6 +480,25 @@
     </div>
   </section>
 
+  <!-- KAMERA ABSEN (foto wajib, langsung dari kamera; tidak bisa memilih dari galeri) -->
+  <div id="kamera" class="kamera sembunyi" role="dialog" aria-modal="true" aria-labelledby="kamJudul">
+    <div class="kotak">
+      <h2 id="kamJudul" style="margin:0"></h2>
+      <div class="kecil">Hadapkan wajah ke kamera, lalu tekan Ambil foto.</div>
+      <div class="layar">
+        <video id="kamVideo" autoplay playsinline muted></video>
+        <img id="kamHasil" class="sembunyi" alt="Foto absen">
+      </div>
+      <div class="err" id="kamErr"></div>
+      <button class="bfoto" id="kamAmbil" disabled>Ambil foto</button>
+      <div class="baris sembunyi" id="kamSetelah">
+        <button class="tautan" id="kamUlang" type="button">Ulangi</button>
+        <button id="kamKirim" type="button">Kirim absen</button>
+      </div>
+      <button class="tautan bfoto" id="kamBatal" type="button">Batal</button>
+    </div>
+  </div>
+
   <!-- SLIP GAJI -->
   <section id="slip" class="sembunyi">
     <div class="noprint" style="display:flex; gap:10px; margin-bottom:14px">
@@ -470,46 +513,59 @@
 <script>
   /* =====================================================================
      VERSI GITHUB PAGES
-     Halaman ini dihosting di luar Apps Script, jadi google.script.run tidak
-     ada. Shim di bawah meniru google.script.run dengan fetch (POST) ke Web App
-     Apps Script (/exec). Code.gs harus punya doPost(e) yang memanggil fungsi
-     sesuai nama (login, absen, statistik, adminRekap, dst).
+     Halaman ini dibuka dari GitHub Pages, bukan dari Apps Script. Semua
+     pemanggilan google.script.run diteruskan ke Web App (/exec) lewat
+     fetch POST. Fungsi backend di Code.gs dipanggil dengan nama yang sama.
+     Jika file ini dibuka dari tautan /exec Apps Script, shim ini tidak
+     dipakai dan google.script.run asli yang jalan.
      ===================================================================== */
-  var API_URL = 'https://script.google.com/macros/s/AKfycbwjm-VtR5-ilS-yiwpLCPw4vFZj1aSNXA8zypptH3f8GieE5iB0jCjr26WU-W0fs8-8/exec';
+  var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwRlVqDflw1EMvY-6-iZkQN6cWLYGO667d1fN2dODLvZZCX3pgEJflYIrW3l0dxUQc/exec';
 
   (function () {
-    function buatRunner(onOk, onGagal) {
+    if (typeof google !== 'undefined' && google.script && google.script.run) return; // dibuka dari Apps Script
+
+    function kirimApi(fn, args) {
+      return new Promise(function (ok, tolak) {
+        if (!WEB_APP_URL) { tolak(new Error('WEB_APP_URL belum diisi.')); return; }
+        // text/plain agar browser tidak melakukan preflight CORS (Apps Script tidak menjawab OPTIONS)
+        fetch(WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ fn: fn, args: args })
+        })
+          .then(function (r) { return r.text(); })
+          .then(function (t) {
+            var j;
+            try { j = JSON.parse(t); }
+            catch (e) { throw new Error('Respon server tidak dikenali. Pastikan Api.gs sudah ditempel dan Web App sudah di-deploy ulang (New version).'); }
+            if (j && j.ok) ok(j.data);
+            else tolak(new Error((j && j.error) || 'Gagal menghubungi server.'));
+          })
+          .catch(function (e) {
+            if (e instanceof TypeError) tolak(new Error('Tidak bisa terhubung ke server. Periksa internet Anda dan pastikan Web App di-deploy dengan akses "Anyone".'));
+            else tolak(e);
+          });
+      });
+    }
+
+    function pembangun(sukses, gagal) {
       return new Proxy({}, {
         get: function (_, nama) {
-          if (nama === 'withSuccessHandler') return function (f) { return buatRunner(f, onGagal); };
-          if (nama === 'withFailureHandler') return function (f) { return buatRunner(onOk, f); };
+          if (nama === 'withSuccessHandler') return function (f) { return pembangun(f, gagal); };
+          if (nama === 'withFailureHandler') return function (f) { return pembangun(sukses, f); };
           return function () {
             var args = Array.prototype.slice.call(arguments);
-            // text/plain = "simple request": tidak memicu preflight CORS (Apps Script tidak mendukung OPTIONS)
-            fetch(API_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ fn: String(nama), args: args }),
-              redirect: 'follow'
-            })
-              .then(function (r) { return r.text(); })
-              .then(function (t) {
-                var j;
-                try { j = JSON.parse(t); } catch (e) { throw new Error('Respon server tidak valid. Pastikan doPost sudah di-deploy (versi baru).'); }
-                if (!j.ok) throw new Error(j.error || 'Terjadi kesalahan di server.');
-                if (onOk) onOk(j.data);
-              })
-              .catch(function (e) {
-                var m = (e && e.message) ? e.message : String(e);
-                if (/failed to fetch|networkerror|load failed/i.test(m)) m = 'Tidak dapat terhubung ke server. Periksa koneksi internet.';
-                if (onGagal) onGagal(new Error(m));
-              });
+            kirimApi(String(nama), args)
+              .then(function (d) { if (sukses) sukses(d); })
+              .catch(function (e) { if (gagal) gagal(e); else console.error(e); });
           };
         }
       });
     }
-    window.google = { script: { run: buatRunner(null, null) } };
+    window.google = { script: { run: pembangun(null, null) } };
   })();
+
+  var DI_GAS = false;
 
   var sesi = null; // { nama, pin }
   var $ = function (id) { return document.getElementById(id); };
@@ -539,6 +595,13 @@
           bt.className = 'kecilbtn'; bt.textContent = c.btn;
           bt.onclick = function (ev) { ev.stopPropagation(); c.fn(); };
           td.appendChild(bt);
+        } else if (c.links) {
+          c.links.forEach(function (l) {
+            var a = document.createElement('a');
+            a.className = 'foto'; a.href = l.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = l.t;
+            td.appendChild(a);
+          });
+          if (!c.links.length) td.textContent = '-';
         } else {
           td.textContent = c.t;
         }
@@ -716,9 +779,16 @@
               {t:x.pulang ? String(x.jam) : '-', r:1},
               (x.telat === null || x.telat === undefined) ? {t:'-'}
                 : (x.telat > 0 ? {t:'Terlambat ' + x.telat + ' mnt', cls:'warn'} : {t:'Tepat waktu', cls:'ok'}),
-              {t:st}];
+              {t:st}, {links:fotoLinks(x)}];
     }));
     $('fKosong').textContent = daftar.length ? '' : 'Tidak ada data absensi pada bulan ini.';
+  }
+  // Tautan foto absen (hanya tautan Google Drive yang ditampilkan)
+  function fotoLinks(x) {
+    var out = [], drive = /^https:\/\/(drive|docs)\.google\.com\//;
+    if (drive.test(x.fotoMasuk || '')) out.push({ t:'Masuk', href:x.fotoMasuk });
+    if (drive.test(x.fotoPulang || '')) out.push({ t:'Pulang', href:x.fotoPulang });
+    return out;
   }
   $('fNama').onchange = function () { if (dataAdmin) renderAbsensi(dataAdmin); };
 
@@ -1056,7 +1126,7 @@
       .withSuccessHandler(function (d) {
         pulih();
         if (!d || !d.role) {
-          $('errLogin').textContent = 'Server mengembalikan data kosong. Pastikan Code.gs terbaru (dengan doPost) sudah di-deploy (Deploy > Manage deployments > New version).';
+          $('errLogin').textContent = 'Server mengembalikan data kosong. Pastikan Code.gs terbaru sudah di-deploy (Deploy > Manage deployments > New version).';
           return;
         }
         try {
@@ -1101,8 +1171,92 @@
     }, function (e) { gagal(pesanLokasi(e)); }, { enableHighAccuracy:true, timeout:15000, maximumAge:10000 });
   }
 
-  function kirim(jenis) {
+  /* ----- Kamera: foto wajib diambil langsung saat absen ----- */
+  var kam = { stream:null, jenis:'', foto:null, waktuFoto:0 };
+  var FOTO_LEBAR = 640, FOTO_KUALITAS = 0.7, FOTO_BERLAKU_MS = 120000;
+
+  function pesanKamera(e) {
+    var n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'Izin kamera ditolak. Izinkan akses kamera untuk situs ini di pengaturan browser, lalu coba lagi.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'Kamera tidak ditemukan di perangkat ini.';
+    if (n === 'NotReadableError') return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.';
+    return 'Kamera tidak dapat dibuka' + (e && e.message ? ' (' + e.message + ')' : '') + '.';
+  }
+
+  function tutupKamera() {
+    if (kam.stream) kam.stream.getTracks().forEach(function (t) { t.stop(); });
+    kam.stream = null; kam.foto = null;
+    $('kamVideo').srcObject = null;
+    $('kamera').classList.add('sembunyi');
+  }
+
+  function modeAmbil() {
+    kam.foto = null;
+    $('kamHasil').classList.add('sembunyi'); $('kamHasil').removeAttribute('src');
+    $('kamVideo').classList.remove('sembunyi');
+    $('kamAmbil').classList.remove('sembunyi'); $('kamSetelah').classList.add('sembunyi');
+    $('kamErr').textContent = '';
+  }
+
+  function bukaKamera(jenis) {
     $('errDash').textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('errDash').textContent = 'Browser ini tidak bisa membuka kamera. Gunakan Chrome/Safari terbaru dan buka aplikasi lewat alamat https.';
+      return;
+    }
+    kam.jenis = jenis;
+    $('kamJudul').textContent = 'Foto absen ' + jenis;
+    modeAmbil();
+    $('kamAmbil').disabled = true;
+    $('kamera').classList.remove('sembunyi');
+    if (dataPeg && dataPeg.lokasiWajib) mulaiPantauLokasi(); // GPS dicari sambil berfoto
+    navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ ideal:720 }, height:{ ideal:960 } }, audio:false })
+      .then(function (st) {
+        if ($('kamera').classList.contains('sembunyi')) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        kam.stream = st;
+        var v = $('kamVideo');
+        v.srcObject = st;
+        v.onloadedmetadata = function () { v.play(); $('kamAmbil').disabled = false; };
+      })
+      .catch(function (e) { $('kamErr').textContent = pesanKamera(e); });
+  }
+
+  function ambilFoto() {
+    var v = $('kamVideo');
+    if (!kam.stream || !v.videoWidth) { $('kamErr').textContent = 'Kamera belum siap.'; return; }
+    var skala = Math.min(1, FOTO_LEBAR / v.videoWidth);
+    var w = Math.round(v.videoWidth * skala), h = Math.round(v.videoHeight * skala);
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    g.drawImage(v, 0, 0, w, h);
+    // Cap nama, jenis absen, tanggal & jam di bagian bawah foto
+    var teks = [dataPeg ? dataPeg.nama : '', 'ABSEN ' + kam.jenis.toUpperCase(),
+      new Date().toLocaleString('id-ID', { timeZone:'Asia/Jakarta', hour12:false })].join(' | ');
+    var fs = Math.max(12, Math.round(w / 32));
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, h - fs * 2, w, fs * 2);
+    g.fillStyle = '#fff'; g.font = '600 ' + fs + 'px sans-serif'; g.textBaseline = 'middle';
+    g.fillText(teks, fs / 2, h - fs, w - fs);
+    kam.foto = c.toDataURL('image/jpeg', FOTO_KUALITAS);
+    kam.waktuFoto = Date.now();
+    $('kamHasil').src = kam.foto;
+    $('kamHasil').classList.remove('sembunyi'); $('kamVideo').classList.add('sembunyi');
+    $('kamAmbil').classList.add('sembunyi'); $('kamSetelah').classList.remove('sembunyi');
+  }
+
+  $('kamAmbil').onclick = ambilFoto;
+  $('kamUlang').onclick = modeAmbil;
+  $('kamBatal').onclick = tutupKamera;
+  $('kamKirim').onclick = function () {
+    if (!kam.foto) return;
+    if (Date.now() - kam.waktuFoto > FOTO_BERLAKU_MS) { modeAmbil(); $('kamErr').textContent = 'Foto sudah lebih dari 2 menit. Ambil ulang foto.'; return; }
+    var foto = kam.foto, jenis = kam.jenis;
+    tutupKamera();
+    kirim(jenis, foto);
+  };
+
+  function kirim(jenis, foto) {
+    $('errDash').textContent = '';
+    if (!foto) { bukaKamera(jenis); return; }
     sibukP = true;
     $('bMasuk').disabled = true; $('bPulang').disabled = true;
     var selesai = function (d) { sibukP = false; tampilPegawai(d); };
@@ -1110,6 +1264,7 @@
       // Tampilkan jam langsung (sementara); diganti jam resmi dari server setelah respons
       $(jenis === 'masuk' ? 'rMasuk' : 'rPulang').textContent = jamJakarta();
       if (jenis === 'masuk') $('rPulang').textContent = '';
+      $('status').textContent = 'Mengirim absen dan foto...';
       google.script.run
         .withSuccessHandler(selesai)
         .withFailureHandler(function (e) {
@@ -1118,7 +1273,7 @@
           google.script.run.withSuccessHandler(selesai)
             .withFailureHandler(function () {}).login(sesi.nama, sesi.pin);
         })
-        .absen(sesi.nama, sesi.pin, jenis, lat, lng, akurasi);
+        .absen(sesi.nama, sesi.pin, jenis, lat, lng, akurasi, foto);
     };
     if (dataPeg && dataPeg.lokasiWajib) {
       $('status').textContent = 'Mengambil lokasi...';
@@ -1133,12 +1288,22 @@
   document.querySelectorAll('.keluar').forEach(function (b) {
     b.onclick = function () {
       hentikanPantauLokasi();
+      tutupKamera();
       sesi = null; dataAdmin = null; dataPeg = null; sibukP = false; sigBongkar = '';
       $('nama').value = ''; $('errDash').textContent = ''; $('errAdmin').textContent = '';
       $('kTgl').value = ''; $('kJumlah').value = '';
       tampilkan('login');
     };
   });
+
+  /* ----- Banner offline & PWA ----- */
+  function perbaruiBanner() { $('banner').classList.toggle('sembunyi', navigator.onLine !== false); }
+  window.addEventListener('online', perbaruiBanner);
+  window.addEventListener('offline', perbaruiBanner);
+  perbaruiBanner();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 </script>
 </body>
 </html>
